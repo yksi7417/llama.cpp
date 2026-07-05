@@ -1251,8 +1251,12 @@ bool rpc_server::set_tensor(const std::vector<uint8_t> & input) {
         // save to cache_dir/hash_str
         fs::path cache_file = fs::path(cache_dir) / hash_str;
         std::ofstream ofs(cache_file, std::ios::binary);
-        ofs.write((const char *)data, size);
-        GGML_LOG_INFO("[%s] saved to '%s'\n", __func__, cache_file.c_str());
+        if (!ofs) {
+            GGML_LOG_ERROR("[%s] failed to open cache file '%s' for writing\n", __func__, cache_file.string().c_str());
+        } else {
+            ofs.write((const char *)data, size);
+            GGML_LOG_INFO("[%s] saved to '%s'\n", __func__, cache_file.string().c_str());
+        }
     }
     ggml_backend_tensor_set(tensor, data, offset, size);
     return true;

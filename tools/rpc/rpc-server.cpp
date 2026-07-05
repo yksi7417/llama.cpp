@@ -49,7 +49,15 @@ static std::wstring utf8_to_wstring(const std::string & str) {
 // returns true if successful, false otherwise
 static bool fs_create_directory_with_parents(const std::string & path) {
 #ifdef _WIN32
-    std::wstring wpath = utf8_to_wstring(path);
+    // normalize separators and ensure a trailing one so the final
+    // component is also created by the loop below (a leaf appended with
+    // '/' was previously skipped entirely, silently returning success)
+    std::string norm = path;
+    std::replace(norm.begin(), norm.end(), '/', '\\');
+    if (!norm.empty() && norm.back() != '\\') {
+        norm += '\\';
+    }
+    std::wstring wpath = utf8_to_wstring(norm);
 
     // if the path already exists, check whether it's a directory
     const DWORD attributes = GetFileAttributesW(wpath.c_str());
@@ -60,7 +68,7 @@ static bool fs_create_directory_with_parents(const std::string & path) {
     size_t pos_slash = 0;
 
     // process path from front to back, procedurally creating directories
-    while ((pos_slash = path.find('\\', pos_slash)) != std::string::npos) {
+    while ((pos_slash = norm.find('\\', pos_slash)) != std::string::npos) {
         const std::wstring subpath = wpath.substr(0, pos_slash);
 
         pos_slash += 1;
